@@ -106,7 +106,8 @@ An emulator does not prove phone behaviour. These need a phone, with the server 
 - Plain HTTP to a local server, on purpose: the protocol must not depend on the transport. A real
   app still needs TLS, to hide metadata from the network, and a login on the server.
 - The state file and the server grow with every edit. The whole file is written on each save.
-- The recovery code cannot be replaced.
+- The recovery code cannot be replaced. If the app is closed while it shows the code, the code is
+  lost: erase and make a new vault. The background lock does not run on that screen.
 - JavaScript cannot promise that keys leave memory after locking. See the
   [threat model](docs/threat-model.md#memory-what-javascript-cannot-promise).
 - Speed on a phone has not been measured. The cryptography runs in JavaScript.
