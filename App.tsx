@@ -140,7 +140,8 @@ export default function App() {
         </Page>
       );
     }
-    if (open.alarm && !alarmRead) {
+    // Not over an open item: the person may be typing. The alarm waits for the way back.
+    if (open.alarm && !alarmRead && screen.name !== 'item') {
       return <AlarmScreen alarm={open.alarm} onRead={() => setAlarmRead(true)}
         onRetry={() => { setStatus(null); void open.clearAlarm().then(sync); }} />;
     }
