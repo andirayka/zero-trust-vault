@@ -1,4 +1,4 @@
-date      2026-12-25T07:27:24.997Z
+date      2026-12-25T09:13:21.999Z
 device    sdk_gphone64_arm64 (emulator: true), API 36
 build     release APK, FLAG_SECURE on
 versions  react-native 0.88.2, expo 58.1.5, @noble/curves 2.5.2, @noble/ciphers 2.5.0, @noble/hashes 2.5.1, node v25.9.0
@@ -10,7 +10,7 @@ versions  react-native 0.88.2, expo 58.1.5, @noble/curves 2.5.2, @noble/ciphers 
 2. CONTROL: an honest server, a new vault, a second device, edits both ways
   PASS the window has FLAG_SECURE
   PASS the window has FLAG_SECURE
-  PASS paired, synced both ways, and both devices show 6659 1835 8239 4852 4350
+  PASS paired, synced both ways, and both devices show 2099 4386 4316 2691 2242
 
 3. The wrong screen lock
   PASS 9999 opened nothing, the right PIN opened the vault
@@ -34,9 +34,9 @@ versions  react-native 0.88.2, expo 58.1.5, @noble/curves 2.5.2, @noble/ciphers 
   PASS open after 5 s, locked after 35 s
 
 10. Search for the plaintext
-  PASS the server file: 18319 bytes, 0 hits for 24 needles
-  PASS the files of the app: 592384 bytes, 0 hits for 24 needles
-  PASS logcat: 8355557 bytes, 0 hits for 24 needles
+  PASS the server file: 19059 bytes, 0 hits for 24 needles
+  PASS the files of the app: 609792 bytes, 0 hits for 24 needles
+  PASS logcat: 8417504 bytes, 0 hits for 24 needles
 
 11. A new phone and the recovery code
   PASS the items of both vault keys are back
