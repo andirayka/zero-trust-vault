@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "Zero Trust Vault",
+    "slug": "zero-trust-vault",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.andirayka.zerotrustvault",
+      "allowBackup": false
+    },
+    "plugins": [
+      "expo-status-bar",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scan the pairing code of your other device",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 31,
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ],
+    "platforms": [
+      "android"
+    ]
+  }
+}
