@@ -1,0 +1,64 @@
+
+> zero-trust-vault@1.0.0 check
+> npm run typecheck && npm test
+
+
+> zero-trust-vault@1.0.0 typecheck
+> tsc -p tsconfig.json && tsc -p tsconfig.node.json
+
+
+> zero-trust-vault@1.0.0 test
+> node --test "test/**/*.test.ts"
+
+✔ attack: change-content
+✔ attack: change-signature
+✔ attack: replay
+✔ attack: reorder
+✔ attack: drop-middle
+✔ attack: claim-more
+✔ attack: add-own-device
+✔ attack: fake-own-entry
+✔ attack: drop-and-hide, a whole device left out, is found because another device saw it
+✔ attack: rollback of the whole server to an older valid state
+✔ attack: rollback that undoes the removal of a device
+✔ attack: accept-and-forget, the server confirms an entry and throws it away
+✔ attack: two histories from a copied device key, found when an entry links them
+✔ attack: rollback shown to a device that has just been paired
+✔ attack: the server puts its own key into the pairing
+✔ attack: the server leads a new device into a vault of its own
+✔ attack: the server builds a fake vault for someone who restores
+✔ attack: a removed device and the server work together
+✔ attack: a key list that still includes the removed device
+✔ attack: a signed message with a version or a field this app does not know
+✔ not detected: "nothing new" looks honest until the codes are compared
+✔ not detected at restore: a server that leaves out entries newer than the last roster change
+✔ the state file on the phone: changed or cut short is refused
+✔ after any mix of edits, lost answers and restarts, all devices agree and no version is lost
+✔ any changed character in an answer is refused, or changes nothing
+✔ random source installed before noble loads: a signature is blinded
+✔ random source installed after noble loads: it signs without blinding and says nothing
+✔ the app imports its random source first, and nothing in it uses Math.random
+✔ the server file holds no title, body, device name, code or key
+✔ the server cannot tell a deletion from a short edit by its size
+✔ two devices see each other's edits and show the same comparison code
+✔ offline edits of one item: both versions stay, and the person's choice reaches both
+✔ a version that arrives while the editor is open is not overwritten
+✔ deleting removes the item everywhere; deleting against an edit is a conflict
+✔ killed in the middle of a sync, before the server got the entry: nothing is lost or written twice
+✔ killed in the middle of a sync, after the server got the entry but before the answer: nothing is lost or written twice
+✔ killed before the draft is sealed: the draft is still there
+✔ a removed device learns it, and a later device can still read the old items
+✔ the recovery code brings the vault back on a new phone, also after a key change
+✔ two devices change the roster at once: one waits, both changes land
+✔ codes: a typing mistake, the wrong kind and look-alike letters
+✔ locking during a sync lets it finish, then refuses all work and never saves with wiped keys
+✔ every published vector gives the published answer
+✔ hpke.ts and the "hpke" package on WebCrypto open each other's boxes
+ℹ tests 44
+ℹ suites 0
+ℹ pass 44
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2586.536334

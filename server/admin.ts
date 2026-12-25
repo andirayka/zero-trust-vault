@@ -23,6 +23,6 @@ export function adminPage(data: Data, attack: string | null): string {
   return `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="2"><title>What the server sees</title>
 <style>body{font:20px system-ui;margin:32px;background:#111;color:#eee}h1{font-size:36px;margin:0 0 8px}td,th{text-align:left;padding:8px 16px 8px 0;border-bottom:1px solid #444;vertical-align:top}
 code{color:#ffb84d;font-size:18px;word-break:break-all}.bad{background:#b00020;padding:8px 16px;border-radius:8px;display:inline-block}</style>
-<h1>What the server sees</h1><p>This is all of it. There is no key on this side.</p>${attack ? `<p class="bad">Attack running: ${escape(attack)}</p>` : ''}
+<h1>What the server sees</h1><p>Everything it holds, with long values cut short. There is no key on this side.</p>${attack ? `<p class="bad">Attack running: ${escape(attack)}</p>` : ''}
 <table><tr><th>What</th><th>Written by</th><th>Kind</th><th>Content</th></tr>${rows.join('') || '<tr><td colspan="4">Empty</td></tr>'}</table>`;
 }
