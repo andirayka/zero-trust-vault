@@ -7,8 +7,8 @@ Status: built, unit tested, and checked on an Android 16 emulator. Nothing has r
 
 Notes that sync between your devices pass through a server, and that server can be hacked, sold or
 curious. This Android app assumes the worst: the server never sees content, and it cannot change,
-forge or reorder anything without the app noticing. Leaving something out is harder to notice, and
-the section after the next one says exactly when the app can and when it cannot.
+forge or reorder anything without the app noticing. Leaving something out is harder to notice:
+[what it cannot detect](#what-it-cannot-detect) says when.
 
 ## How it works
 
