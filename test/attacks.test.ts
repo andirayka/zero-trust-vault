@@ -5,10 +5,11 @@ import test from 'node:test';
 import type { Attack } from '../server/hostile.ts';
 import { Vault, offerDevice } from '../src/client.ts';
 import { newCodeSecret } from '../src/protocol/codes.ts';
-import { sealFor } from '../src/protocol/content.ts';
+import { openContent, sealFor, vaultKeys } from '../src/protocol/content.ts';
 import { bytesToHex, derive, deviceKeys, hexToBytes, randomBytes } from '../src/protocol/crypto.ts';
 import { Refused, START, entryHash, parseItem, parseRoster, rosterHash, signEntry } from '../src/protocol/format.ts';
 import type { Envelope, ItemEntry, Reason } from '../src/protocol/format.ts';
+import type { State } from '../src/protocol/state.ts';
 import { Device, firstDevice, pair, picture } from './world.ts';
 
 const note = (title: string) => ({ title, body: 'fake body' });
@@ -224,6 +225,12 @@ test('attack: a removed device and the server work together', async () => {
   assert.equal(await laptop.vault.sync(), 'removed');
   assert.ok(!laptop.titles().includes('Not for the laptop'));
   assert.ok(laptop.titles().includes('Known'), 'it does keep what it had');
+
+  // Not even when it ignores the epoch and tries every key it holds on the new entry.
+  const newest = parseItem(vault.logs[phone.vault.me]!.at(-1)!.p);
+  const held = vaultKeys((laptop.vault as unknown as { state: State }).state, keys);
+  assert.deepEqual([newest.epoch, [...held.keys()]], [2, [1]]);
+  assert.throws(() => openContent(new Map([[2, held.get(1)!]]), newest), refused('unreadable'));
 
   // It cannot write either: not by going on with its log under the old roster position...
   const last = JSON.parse(vault.logs[keys.id]!.at(-1)!.p);

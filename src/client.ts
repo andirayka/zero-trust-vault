@@ -45,6 +45,7 @@ export class Vault {
   private sealedAs = new Map<string, string>();
   /** How many of our own entries the server has confirmed. */
   private acked = 0;
+  private locked = false;
   private queue: Promise<unknown> = Promise.resolve();
   private state: State;
   private storage: Storage;
@@ -126,6 +127,7 @@ export class Vault {
       if (reader.state.members[recoveryKeys.id]?.kind !== 'recovery') throw new Refused('not-a-member', 'this vault has another recovery key');
       const keys = deviceKeys(secret);
       if (!(await reader.commit(reader.addOp({ name, sign: keys.sign, agree: keys.agree })))) continue;
+      await reader.lock();
       const self = await Vault.fetch(keys, id, storage, post);
       if (!isMember(self.state, keys.id)) throw new Refused('rollback', 'the server dropped this device again');
       await self.save();
@@ -215,8 +217,9 @@ export class Vault {
     return this.exclusive(async () => {
       if (this.alarm) return 'alarm';
       try {
+        const before = this.state;
         const have = await this.pull();
-        await this.save();
+        if (this.state !== before) await this.save();
         if (this.removed) return 'removed';
         await this.sealDrafts();
         return (await this.push(have)) ? 'synced' : 'offline';
@@ -255,11 +258,14 @@ export class Vault {
       throw new Refused('own-history', 'the server has entries from this device that this device did not write');
     }
 
-    const next = extend(this.state, answer);
+    const quiet = answer.roster.length === 0 && Object.keys(answer.logs).length === 0;
+    const next = quiet ? this.state : extend(this.state, answer);
     for (const [id, seq] of Object.entries(answer.have.logs)) {
       if (id !== this.me && (next.logs[id]?.length ?? 0) !== seq) throw new Refused('missing-entry', 'the server says it has more than it gave');
     }
     if (next.roster.length !== answer.have.roster) throw new Refused('missing-entry', 'part of the list of devices');
+
+    if (quiet) return answer.have;
 
     const keys = next.roster.length === this.state.roster.length ? this.vaultKeys : vaultKeys(next, this.keys);
     const names = deviceNames(next, keys);
@@ -310,8 +316,10 @@ export class Vault {
       const answer = object(await this.post('push', { vault: this.state.vault, device: this.me, entries: missing }), ['ok'], 'push answer');
       if (answer.ok !== true) return false; // The roster changed under us. The next sync says how.
     }
-    this.acked = own.length;
-    await this.save();
+    if (this.acked !== own.length) {
+      this.acked = own.length;
+      await this.save();
+    }
     return true;
   }
 
@@ -391,13 +399,14 @@ export class Vault {
     for (let attempt = 0; attempt < 3; attempt++) {
       const result = await this.sync();
       if (result !== 'synced') return result;
-      const op = next();
-      if (op === null) return 'synced';
-      try {
+      const failure = await this.exclusive(async () => {
+        const op = next();
+        if (op === null) return 'synced';
+        // A lost answer or a "no" both mean: look at the roster again.
         await this.commit(op);
-      } catch (error) {
-        return this.failed(error);
-      }
+        return null;
+      }).catch((error) => this.failed(error));
+      if (failure) return failure;
     }
     const result = await this.sync();
     return result === 'synced' && next() !== null ? 'offline' : result;
@@ -405,11 +414,18 @@ export class Vault {
 
   // ---- housekeeping ----
 
-  /** Forget the keys. The object must not be used after this. */
-  lock() {
-    wipe(this.keys.signSecret, this.keys.agreeSecret, this.keys.local, ...this.vaultKeys.values());
-    this.vaultKeys.clear();
-    this.drafts = {};
+  /**
+   * Refuses new work at once, lets running work finish, then wipes the keys. Wiping under a
+   * running sync would encrypt the state file with a key of zeros.
+   */
+  lock(): Promise<void> {
+    const done = this.exclusive(async () => {
+      wipe(this.keys.signSecret, this.keys.agreeSecret, this.keys.local, ...this.vaultKeys.values());
+      this.vaultKeys.clear();
+      this.drafts = {};
+    });
+    this.locked = true;
+    return done;
   }
 
   private readKeys() {
@@ -431,6 +447,7 @@ export class Vault {
 
   /** One change at a time, so a tap during a sync cannot interleave with it. */
   private exclusive<T>(work: () => Promise<T>): Promise<T> {
+    if (this.locked) return Promise.reject(new Error('the vault is locked'));
     const run = this.queue.then(work, work);
     this.queue = run.catch(() => undefined);
     return run;

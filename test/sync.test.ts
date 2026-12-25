@@ -175,3 +175,15 @@ test('codes: a typing mistake, the wrong kind and look-alike letters', () => {
   // Ten check bits miss about 1 typing mistake in 1024. A miss only means "no such offer".
   assert.ok(wrong.filter((c) => readCode('pair', c) !== null).length <= 1);
 });
+
+test('locking during a sync lets it finish, then refuses all work and never saves with wiped keys', async () => {
+  const { device: phone } = await firstDevice();
+  await phone.vault.add(note('Kept'));
+  const running = phone.vault.sync();
+  const locking = phone.vault.lock();
+  assert.equal(await running, 'synced');
+  await locking;
+  await assert.rejects(phone.vault.add(note('Too late')), /locked/);
+  await phone.restart();
+  assert.deepEqual(phone.titles(), ['Kept']);
+});

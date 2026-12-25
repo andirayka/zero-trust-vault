@@ -1,0 +1,49 @@
+BREAK: Accept any signature (src/protocol/crypto.ts)
+  failing tests: 5
+  ✖ attack: change-content
+  ✖ attack: change-signature
+  ✖ attack: add-own-device
+  ✖ attack: the server builds a fake vault for someone who restores
+  ✖ any changed character in an answer is refused, or changes nothing
+
+BREAK: Do not check the hash chain (src/protocol/state.ts)
+  failing tests: 3
+  ✖ attack: replay
+  ✖ attack: reorder
+  ✖ attack: drop-middle
+
+BREAK: Do not compare with what the server had before (src/client.ts)
+  failing tests: 2
+  ✖ attack: rollback of the whole server to an older valid state
+  ✖ attack: accept-and-forget, the server confirms an entry and throws it away
+
+BREAK: Do not check what other devices have seen (src/protocol/state.ts)
+  failing tests: 2
+  ✖ attack: drop-and-hide, a whole device left out, is found because another device saw it
+  ✖ attack: rollback shown to a device that has just been paired
+
+BREAK: Accept entries after the removal (src/protocol/state.ts)
+  failing tests: 1
+  ✖ attack: a removed device and the server work together
+
+BREAK: Keep the old vault key after a removal (src/client.ts)
+  failing tests: 1
+  ✖ attack: a removed device and the server work together
+
+BREAK: Skip the recovery signature (src/protocol/state.ts)
+  failing tests: 1
+  ✖ attack: the server builds a fake vault for someone who restores
+
+BREAK: Put part of the title into the item id (src/client.ts)
+  failing tests: 6
+  ✖ after any mix of edits, lost answers and restarts, all devices agree and no version is lost
+  ✖ the server file holds no title, body, device name, code or key
+  ✖ two devices see each other's edits and show the same comparison code
+  ✖ offline edits of one item: both versions stay, and the person's choice reaches both
+  ✖ a version that arrives while the editor is open is not overwritten
+  ✖ deleting removes the item everywhere; deleting against an edit is a conflict
+
+RESTORED
+ℹ tests 40
+ℹ pass 40
+ℹ fail 0
