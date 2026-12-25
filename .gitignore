@@ -48,3 +48,8 @@ server/data/
 
 # Gradle output of the local module
 /modules/*/android/build
+
+# local server data, second device, verification scratch
+server/data/
+.device/
+.verify/
