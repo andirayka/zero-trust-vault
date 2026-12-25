@@ -76,6 +76,13 @@ export async function type(id: string, text: string) {
   const old = textOf(id) ?? '';
   // A placeholder is reported as text too. Deleting into an empty field does nothing.
   if (old) shell(`input keyevent ${Array(old.length).fill('KEYCODE_DEL').join(' ')}`);
+  // Typing while the app still answers the deletes can lose the first character.
+  let seen: string | undefined;
+  await waitFor(`${id} to settle`, () => {
+    const last = seen;
+    seen = textOf(id) ?? '';
+    return seen === last;
+  });
   shell(`input text ${text}`);
   await waitFor(`${id} to contain the typed text`, () => textOf(id) === text);
   if (/mInputShown=true/.test(shell('dumpsys input_method'))) shell('input keyevent KEYCODE_BACK');
