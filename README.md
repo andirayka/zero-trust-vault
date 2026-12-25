@@ -1,6 +1,6 @@
 # Zero Trust Vault
 
-Status: built and unit tested. The emulator and phone checks have not been run yet.
+Status: built, unit tested, and checked on an Android 16 emulator. Nothing has run on a phone yet.
 
 > **Nobody has audited this app. Do not put real secrets in it.** It is a demo of a design, with
 > fake content.
@@ -87,7 +87,8 @@ fails when one check at a time is taken out of the code.
 `verify:emulator` needs an emulator with `su` and without a screen lock. It pairs a second device,
 syncs both ways, tampers, rolls back, kills the app during a sync, tries a wrong screen lock,
 removes a device, restores with the recovery code, and searches the server's file, the app's files
-and logcat for the plaintext. **It has not been run yet.**
+and logcat for the plaintext. The last run passed
+every step ([output](docs/evidence/verify-emulator.txt)).
 
 ### Still to do on a real phone
 

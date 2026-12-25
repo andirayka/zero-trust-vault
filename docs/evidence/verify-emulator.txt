@@ -1,0 +1,47 @@
+date      2026-12-25T07:27:24.997Z
+device    sdk_gphone64_arm64 (emulator: true), API 36
+build     release APK, FLAG_SECURE on
+versions  react-native 0.88.2, expo 58.1.5, @noble/curves 2.5.2, @noble/ciphers 2.5.0, @noble/hashes 2.5.1, node v25.9.0
+
+1. The engine: published vectors and the random source, on Hermes
+  PASS randomBytes(32) took 32 bytes from SHA1PRNG (AndroidOpenSSL)
+  PASS One signature took 32 random bytes for blinding
+
+2. CONTROL: an honest server, a new vault, a second device, edits both ways
+  PASS the window has FLAG_SECURE
+  PASS the window has FLAG_SECURE
+  PASS paired, synced both ways, and both devices show 6659 1835 8239 4852 4350
+
+3. The wrong screen lock
+  PASS 9999 opened nothing, the right PIN opened the vault
+
+4. Both devices edit one item while the server is down
+  PASS both versions were kept, and the choice reached the laptop
+
+5. Killed in the middle of a sync
+  PASS the entry is on the server once and on both devices
+
+6. ATTACK: the server changes one digit of an entry
+  PASS refused as bad-signature, the old items stayed, and an honest answer was accepted later
+
+7. ATTACK: the server goes back to yesterday
+  PASS both devices refused the rollback and kept the newest item
+
+8. Remove the laptop
+  PASS new vault key, and the laptop cannot read the new item
+
+9. Time in the background
+  PASS open after 5 s, locked after 35 s
+
+10. Search for the plaintext
+  PASS the server file: 18319 bytes, 0 hits for 24 needles
+  PASS the files of the app: 592384 bytes, 0 hits for 24 needles
+  PASS logcat: 8355557 bytes, 0 hits for 24 needles
+
+11. A new phone and the recovery code
+  PASS the items of both vault keys are back
+
+12. A fingerprint
+  PASS unlocked with a fingerprint
+
+ALL STEPS PASSED

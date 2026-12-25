@@ -39,8 +39,11 @@ async function startServer() {
   });
 }
 type Control = { fired: number; counters: { refused: number; answersLost: number } };
+// "close": while execFileSync blocks this process, the server ends an idle connection, and fetch would reuse it.
 const control = async (path: string, body: object = {}) =>
-  (await (await fetch(`http://127.0.0.1:${PORT}/control/${path}`, { method: 'POST', body: JSON.stringify(body) })).json()) as Control;
+  (await (await fetch(`http://127.0.0.1:${PORT}/control/${path}`, {
+    method: 'POST', body: JSON.stringify(body), headers: { connection: 'close' },
+  })).json()) as Control;
 
 /** Read from the server's file, not through the server. */
 const stored = () => JSON.parse(readFileSync(DATA, 'utf8'));

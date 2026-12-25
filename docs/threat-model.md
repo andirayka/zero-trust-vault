@@ -38,8 +38,8 @@ state it had, also after a restart.
 | Member device, buggy | Wrap the new key for the removed device too | The list of readers must match the members exactly | attack: a key list that still includes the removed device | It can still leak the key in another way |
 | Copied device key and server | Show devices two histories, each validly signed | `seen` carries the hash, not only the number | attack: two histories from a copied device key | Only once an entry links them |
 | Anyone | Use messages of another version | Unknown versions and fields are refused | attack: a version or a field this app does not know | None known |
-| Other app or thief, phone locked | Read the files of the app | Keystore key that needs the person for each use; no backup | the state file: changed or cut short is refused. Keystore itself: `verify:emulator`, **not run yet** | A thief who knows the screen lock can open the vault |
-| Someone behind you, or a screen recorder | See a secret on the screen | FLAG_SECURE, hidden until "Show", hidden again after 20 s, lock after 30 s in the background | `verify:emulator`, **not run yet** | A camera pointed at the screen |
+| Other app or thief, phone locked | Read the files of the app | Keystore key that needs the person for each use; no backup | the state file: changed or cut short is refused. Keystore itself: `verify:emulator`, passed on an emulator, whose Keystore is software only | A thief who knows the screen lock can open the vault |
+| Someone behind you, or a screen recorder | See a secret on the screen | FLAG_SECURE, hidden until "Show", hidden again after 20 s, lock after 30 s in the background | `verify:emulator`: FLAG_SECURE is set, and the vault locks in the background | A camera pointed at the screen |
 
 ## Attacks without a defence
 
