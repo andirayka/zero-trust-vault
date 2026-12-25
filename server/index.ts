@@ -28,6 +28,7 @@ function control(path: string, body: any) {
   } else if (path === 'fault') fault = body.name;
   else if (path === 'snapshot') server.takeSnapshot();
   else if (path === 'rollback') server.rollBack();
+  else if (path === 'undo-rollback') server.undoRollBack();
   else if (path !== 'state') throw new Error('unknown control');
   return { attack: server.attack, fired: server.fired, fault, counters };
 }

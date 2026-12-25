@@ -26,6 +26,7 @@ export class HostileServer {
   /** How often the current attack really changed an answer. A test must not pass on zero. */
   fired = 0;
   private snapshot: Data | null = null;
+  private newest: Data | null = null;
 
   constructor(store = new Store()) {
     this.store = store;
@@ -43,7 +44,14 @@ export class HostileServer {
   /** Rollback: the whole database goes back to an older, valid state. */
   rollBack() {
     if (!this.snapshot) throw new Error('no snapshot');
+    this.newest = this.store.data;
     this.store.data = structuredClone(this.snapshot);
+    this.store.save();
+  }
+
+  undoRollBack() {
+    if (!this.newest) throw new Error('nothing to undo');
+    this.store.data = this.newest;
     this.store.save();
   }
 
