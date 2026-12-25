@@ -6,8 +6,9 @@ Status: built, unit tested, and checked on an Android 16 emulator. Nothing has r
 > fake content.
 
 Notes that sync between your devices pass through a server, and that server can be hacked, sold or
-curious. This Android app assumes the worst: the server never sees content, and when it changes,
-drops, repeats or rolls back data, the app notices, says so and keeps what it had.
+curious. This Android app assumes the worst: the server never sees content, and it cannot change,
+forge or reorder anything without the app noticing. Leaving something out is harder to notice, and
+the section after the next one says exactly when the app can and when it cannot.
 
 ## How it works
 
@@ -38,9 +39,10 @@ test for each attack, [the decisions](docs/decisions.md).
 
 ## What it cannot detect
 
-A server that says "nothing new", or that shows two devices different histories, looks honest
-until an entry links them. For that case both devices show a 20-digit code to compare. A phone
-that restores from the recovery code cannot know whether the server left out the newest entries.
+The app remembers how much it has seen, so a server that shows less is caught. A server that repeats
+back what the phone claims to have can hide a rollback, throw away a new entry or show two devices
+different histories, and it looks honest until an entry from another device links them. For that case
+both devices show a 20-digit code to compare. A phone that restores from the recovery code cannot know whether the server left out the newest entries.
 The [second table](docs/threat-model.md#attacks-without-a-defence) has the full list.
 
 ## Run it
@@ -80,9 +82,9 @@ npm run check
 DEVICE=emulator-5554 npm run verify:emulator
 ```
 
-`check` runs the published test vectors of every primitive, one test per attack, crash tests, and
-property tests with random edits and random corruption. `docs/evidence/break-check.txt` shows what
-fails when one check at a time is taken out of the code.
+`check` runs the published test vectors of every primitive, a test for each attack, crash and full disk
+tests, and property tests with random edits and random corruption. I also took 28 checks out of the
+code, one at a time, and [at least one test failed each time](docs/evidence/break-check.txt).
 
 `verify:emulator` needs an emulator with `su` and without a screen lock. It pairs a second device,
 syncs both ways, tampers, rolls back, kills the app during a sync, tries a wrong screen lock,

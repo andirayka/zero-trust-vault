@@ -11,10 +11,10 @@ export type VaultKeys = Map<number, Uint8Array>;
 
 const BLOCK = 256;
 
-/** JSON padded with spaces, which JSON.parse ignores, so the size only says which block it fills. */
-function pad(content: Content): Uint8Array {
-  const plain = utf8ToBytes(JSON.stringify(content));
-  const padded = new Uint8Array(Math.ceil(plain.length / BLOCK) * BLOCK).fill(32);
+/** Padded with spaces, which JSON.parse ignores, so the size only says how many blocks it fills. */
+function pad(text: string, block = BLOCK): Uint8Array {
+  const plain = utf8ToBytes(text);
+  const padded = new Uint8Array(Math.max(1, Math.ceil(plain.length / block)) * block).fill(32);
   padded.set(plain);
   return padded;
 }
@@ -25,7 +25,7 @@ const place = (label: string, e: Place) => aad(label, e.vault, e.epoch, e.item, 
 
 export function sealContent(vaultKey: Uint8Array, at: Place, content: Content) {
   const itemKey = randomBytes(32);
-  const sealed = { wk: seal(vaultKey, itemKey, place('item-key', at)), ct: seal(itemKey, pad(content), place('content', at)) };
+  const sealed = { wk: seal(vaultKey, itemKey, place('item-key', at)), ct: seal(itemKey, pad(JSON.stringify(content)), place('content', at)) };
   wipe(itemKey);
   return sealed;
 }
@@ -36,9 +36,11 @@ export function openContent(keys: VaultKeys, entry: ItemEntry): Content {
   try {
     const itemKey = open(vaultKey, entry.wk, place('item-key', entry));
     const plain = open(itemKey, entry.ct, place('content', entry));
-    const content = JSON.parse(decoder.decode(plain)) as Content;
+    const content = JSON.parse(decoder.decode(plain));
     wipe(itemKey, plain);
-    return content;
+    if (content.deleted === true) return { deleted: true };
+    if (typeof content.title !== 'string' || typeof content.body !== 'string') throw new Error('not a note');
+    return { title: content.title, body: content.body };
   } catch {
     throw new Refused('unreadable', `entry ${entry.seq}`);
   }
@@ -70,9 +72,9 @@ export function vaultKeys(state: State, me: DeviceKeys): VaultKeys {
   return keys;
 }
 
-/** Padded to 40 characters, so the server does not learn the length of a short name. */
+/** 40 characters take at most 120 bytes, so every name has the same size. */
 export const sealName = (vaultKey: Uint8Array, name: string, vault: string, device: string) =>
-  seal(vaultKey, utf8ToBytes(name.slice(0, 40).padEnd(40)), aad('name', vault, device));
+  seal(vaultKey, pad(name.slice(0, 40), 120), aad('name', vault, device));
 
 export function deviceNames(state: State, keys: VaultKeys): Record<string, string> {
   const names: Record<string, string> = {};
@@ -94,7 +96,7 @@ export function deviceNames(state: State, keys: VaultKeys): Record<string, strin
 // ---- pairing boxes: both keyed by the secret in the pairing code ----
 
 export function sealFor(key: Uint8Array, label: string, value: unknown): string {
-  return seal(key, utf8ToBytes(JSON.stringify(value)), aad(label));
+  return seal(key, pad(JSON.stringify(value)), aad(label));
 }
 
 export function openFrom(key: Uint8Array, label: string, box: string): unknown {

@@ -48,7 +48,7 @@ export function Home(p: Props) {
   return (
     <Page title="My vault">
       <Row id="status" title={p.status ? STATUS[p.status] : 'Syncing…'} tone={p.status === 'alarm' ? 'warn' : 'normal'}
-        note={p.unsent > 0 ? `${p.unsent} not sent · tap to sync` : 'Everything sent · tap to sync'} onPress={p.onSync} />
+        note={p.unsent > 0 ? `${p.unsent} not sent · tap to sync` : 'The server confirmed everything · tap to sync'} onPress={p.onSync} />
       {p.lines.length === 0 && <Body>Nothing here yet. Use fake content only.</Body>}
       {p.lines.map((line) => (
         <Row key={line.item} id={`item-${line.title}`} title={line.title} tone={line.conflict ? 'warn' : 'normal'}

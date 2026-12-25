@@ -40,7 +40,7 @@ export function Devices({ vault, onBack, onChanged }: Props) {
             const result = await vault.remove(target.id).catch(() => 'offline' as const);
             setBusy(false);
             setRemoving(null);
-            setError(result === 'offline' ? 'The server cannot be reached. Nothing was removed.' : null);
+            setError(result === 'offline' ? 'The removal is not confirmed yet. Sync, then look here again.' : null);
             onChanged();
           }} />
       </Page>
@@ -93,11 +93,15 @@ function AddDevice({ vault, onBack, onChanged }: Props) {
         <Button id="approve" label={busy ? 'Adding…' : 'Add it'} disabled={busy}
           onPress={async () => {
             setBusy(true);
-            const result = await vault.approve(found.pairing, found.offer).catch(() => 'offline' as const);
+            try {
+              const result = await vault.approve(found.pairing, found.offer);
+              if (result === 'offline') setError('The server cannot be reached. Try again.');
+              else onBack();
+            } catch (e) {
+              setError(errorText(e));
+            }
             setBusy(false);
             onChanged();
-            if (result === 'offline') setError('The server cannot be reached. Try again.');
-            else onBack();
           }} />
         {error && <ErrorText>{error}</ErrorText>}
       </Page>

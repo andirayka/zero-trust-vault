@@ -7,8 +7,10 @@ import { randomBytes } from '../src/protocol/crypto.ts';
 
 export class Disk implements Storage {
   text: string | null = null;
+  full = false;
   read = async () => this.text;
   write = async (text: string) => {
+    if (this.full) throw new Error('disk full');
     this.text = text;
   };
 }
@@ -19,7 +21,7 @@ export class Device {
   secret: ReturnType<typeof randomBytes>;
   online = true;
   /** Called with every request. Throw before `send` for a lost request, after it for a lost answer. */
-  wire: (path: string, send: () => unknown) => unknown = (_path, send) => send();
+  wire: (path: string, send: () => unknown, body: any) => unknown = (_path, send) => send();
   server: HostileServer;
 
   constructor(server: HostileServer, secret = randomBytes(32)) {
@@ -30,7 +32,7 @@ export class Device {
   post: Post = async (path, body) => {
     if (!this.online) throw new Error('offline');
     // Through JSON, as on the network.
-    return JSON.parse(JSON.stringify(this.wire(path, () => this.server.handle(path, JSON.parse(JSON.stringify(body))))));
+    return JSON.parse(JSON.stringify(this.wire(path, () => this.server.handle(path, JSON.parse(JSON.stringify(body))), body)));
   };
 
   /** The process dies and starts again from what is on disk. */

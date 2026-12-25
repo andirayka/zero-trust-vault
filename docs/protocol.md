@@ -97,7 +97,8 @@ One hash chain per device.
   conflict, and both stay until a person picks.
 - `wk` is the item key under the vault key. `ct` is the content under the item key.
 - The content is JSON `{ title, body }` or `{ deleted: true }`, padded with spaces to a multiple
-  of 256 bytes. A deletion looks like an edit.
+  of 256 bytes. A deletion looks like a short edit. Device names are padded to 120 bytes, and the
+  pairing messages to a multiple of 256.
 
 ## Authenticated but not encrypted
 
@@ -149,11 +150,13 @@ client -> { have: { roster: count, logs: { id: seq } } }
 server -> { have: the same for its side, roster: [envelopes], logs: { id: [envelopes] } }
 ```
 
-1. The server must have at least what this client knows it had. Less is a rollback.
+1. The server must say that it has at least what this client knows it had. Less is a rollback. These
+   are the server's own words: if it repeats the client's numbers, nothing shows.
 2. All new envelopes are checked together. One bad byte refuses the whole answer, and the state
    from before is kept.
 3. Drafts are sealed now, under the newest vault key, and saved before they are sent. A sealed
-   entry is never sealed again, so a crash cannot make two entries with the same number.
+   entry is never sealed again, so a crash cannot make two entries with the same number. If saving
+   fails, the drafts are drafts again and nothing is sent.
 4. The client sends whatever the server does not have. Sending twice changes nothing.
 
 A failed check sets an alarm. It is saved, and sync stays off until the person presses "Try
@@ -167,6 +170,8 @@ stores the old key under the new one so that a later device can read old items.
 The removed device keeps every key and every item it already had, and it can still open any old
 ciphertext the server gives it. It cannot open anything sealed after the removal. A device that
 has not yet heard of the removal still writes under the old key until its next sync.
+
+A device id can be added only once, so a removed device comes back only with new keys.
 
 ## Recovery
 
@@ -183,9 +188,13 @@ SHA-256 over `ztv/1/compare`, the vault, the roster head and all device heads, s
 Two devices that have both just synced must show the same digits. If they differ, sync both again.
 If they still differ, the server is showing them different histories.
 
+20 digits are about 66 bits. That stops a server, which cannot sign anything. Somebody who also holds
+a device key could search for two histories with the same digits, in roughly 10^10 tries for each.
+
 ## What this protocol cannot detect
 
 - A server that shows two devices different histories, until one entry links them or a person
   compares the codes.
 - A server that says "nothing new" when there is. It can delay forever.
+- A server that forgot something and repeats the client's own numbers.
 - A member device that is itself malicious or has malware.

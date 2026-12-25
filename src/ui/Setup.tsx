@@ -59,7 +59,11 @@ export function Start({ onVault, onCheck }: Done & { onCheck: () => void }) {
           setRecovery({ code: writeCode('recovery', secret), vault });
         })} />
       <Button id="join" label="Join my other device" kind="quiet" disabled={busy || !ready} onPress={() => setStep('join')} />
-      <Button id="restore" label="Use a recovery code" kind="quiet" disabled={busy || !ready} onPress={() => setStep('restore')} />
+      <Button id="restore" label="Use a recovery code" kind="quiet" disabled={busy || !ready}
+        onPress={() => run(async () => {
+          await native.setScreenSecure(true); // before a code can be typed
+          setStep('restore');
+        })} />
       <Button id="check" label="Check this app" kind="quiet" onPress={onCheck} />
       {error && <ErrorText>{error}</ErrorText>}
     </Page>
@@ -128,7 +132,7 @@ function Restore({ onVault, onBack }: Done & { onBack: () => void }) {
           setTyped('');
           onVault(vault);
         })} />
-      <Body>A new phone cannot know what the newest entry was. If you still have another device, compare the codes afterwards.</Body>
+      <Body>A new phone cannot know whether the server shows an old state. Afterwards look at “Devices” for one you had removed, and compare codes if you still have another device.</Body>
       {error && <ErrorText>{error}</ErrorText>}
     </Page>
   );

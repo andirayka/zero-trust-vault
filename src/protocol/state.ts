@@ -86,6 +86,7 @@ function addItem(state: State, device: string, envelope: Envelope, trusted: bool
   const log = (state.logs[device] ??= []);
   const last = log.at(-1);
   if (entry.vault !== state.vault) throw new Refused('wrong-vault', 'item entry');
+  if (envelope.r !== undefined) throw new Refused('bad-format', 'recovery signature on an item entry');
   if (!member || member.kind !== 'device' || entry.device !== device) throw new Refused('not-a-member', 'author of an entry');
   if (entry.seq !== log.length + 1 || entry.prev !== (last?.hash ?? START)) {
     throw new Refused('broken-chain', `expected entry ${log.length + 1}, got ${entry.seq}`);

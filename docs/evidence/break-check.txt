@@ -1,49 +1,67 @@
-BREAK: Accept any signature (src/protocol/crypto.ts)
-  failing tests: 5
-  ✖ attack: change-content
-  ✖ attack: change-signature
-  ✖ attack: add-own-device
-  ✖ attack: the server builds a fake vault for someone who restores
-  ✖ any changed character in an answer is refused, or changes nothing
+Each check below was taken out of the code, one at a time, and all tests were run.
 
-BREAK: Do not check the hash chain (src/protocol/state.ts)
-  failing tests: 3
-  ✖ attack: replay
-  ✖ attack: reorder
-  ✖ attack: drop-middle
+CAUGHT  every nonce is zeros  (src/protocol/crypto.ts)
+        fails: no nonce is used twice
+CAUGHT  content not tied to the vault  (src/protocol/content.ts)
+        fails: a content box opens only in its own vault, epoch, item, device and place in the log
+CAUGHT  content not tied to the item  (src/protocol/content.ts)
+        fails: a content box opens only in its own vault, epoch, item, device and place in the log
+CAUGHT  content not tied to the device  (src/protocol/content.ts)
+        fails: a content box opens only in its own vault, epoch, item, device and place in the log
+CAUGHT  content not tied to its place in the log  (src/protocol/content.ts)
+        fails: a content box opens only in its own vault, epoch, item, device and place in the log
+CAUGHT  the vault key is used as the item key  (src/protocol/content.ts)
+        fails: a content box can only be moved together with its own key: each version has a new one
+CAUGHT  no domain separation  (src/protocol/crypto.ts)
+        fails: a signature or hash for one kind of message is worth nothing for another
+CAUGHT  loose signature rules  (src/protocol/crypto.ts)
+        fails: signatures follow the strict rules: a key that fits every message is refused
+CAUGHT  roster signatures not checked  (src/protocol/state.ts)
+        fails: attack: add-own-device
+        fails: attack: roster changes that nobody was allowed to make
+CAUGHT  removals need no signature  (src/protocol/state.ts)
+        fails: attack: roster changes that nobody was allowed to make
+CAUGHT  item signatures not checked  (src/protocol/state.ts)
+        fails: attack: change-content
+        fails: attack: change-signature
+        fails: any changed character in an answer is refused, or changes nothing
+CAUGHT  the recovery key may do everything  (src/protocol/state.ts)
+        fails: attack: roster changes that nobody was allowed to make
+CAUGHT  readers not checked when a device is added  (src/protocol/state.ts)
+        fails: attack: roster changes that nobody was allowed to make
+CAUGHT  readers not checked when a device is removed  (src/protocol/state.ts)
+        fails: attack: a key list that still includes the removed device
+CAUGHT  the welcome hash is not checked  (src/client.ts)
+        fails: attack: a welcome for the right vault with another history
+CAUGHT  news is not saved  (src/client.ts)
+        fails: a full disk: nothing is sent that a restart would forget
+CAUGHT  a failed save changes nothing in memory  (src/client.ts)
+        fails: a full disk: nothing is sent that a restart would forget
+CAUGHT  a removed device can be added again  (src/client.ts)
+        fails: attack: a removed device asks to be added again with its old keys
+CAUGHT  the pairing key is read after the wait  (src/client.ts)
+        fails: attack: the person goes back while a device joins, and the secrets are wiped under it
+CAUGHT  the comparison code leaves out log hashes  (src/protocol/codes.ts)
+        fails: the comparison code depends on the hashes, not only on the counts
+CAUGHT  the comparison code leaves out the roster hash  (src/protocol/codes.ts)
+        fails: the comparison code depends on the hashes, not only on the counts
+CAUGHT  locking leaves the keys  (src/protocol/crypto.ts)
+        fails: after locking, the keys are zeros and nothing more can be done
+CAUGHT  a shorter log is accepted  (src/client.ts)
+        fails: attack: rollback of the whole server to an older valid state
+        fails: attack: accept-and-forget, the server confirms an entry and throws it away
+CAUGHT  a shorter roster is accepted  (src/client.ts)
+        fails: attack: rollback that undoes the removal of a device
+CAUGHT  heads seen by others are not checked  (src/protocol/state.ts)
+        fails: attack: drop-and-hide, a whole device left out, is found because another device saw it
+        fails: attack: two histories from a copied device key, found when an entry links them
+        fails: attack: rollback shown to a device that has just been paired
+CAUGHT  entries after a removal are accepted  (src/protocol/state.ts)
+        fails: attack: a removed device and the server work together
+CAUGHT  a removal keeps the old vault key  (src/client.ts)
+        fails: attack: a removed device and the server work together
+CAUGHT  content is not padded  (src/protocol/content.ts)
+        fails: the size of a box does not give away a name
+        fails: the server cannot tell a deletion from a short edit by its size
 
-BREAK: Do not compare with what the server had before (src/client.ts)
-  failing tests: 2
-  ✖ attack: rollback of the whole server to an older valid state
-  ✖ attack: accept-and-forget, the server confirms an entry and throws it away
-
-BREAK: Do not check what other devices have seen (src/protocol/state.ts)
-  failing tests: 2
-  ✖ attack: drop-and-hide, a whole device left out, is found because another device saw it
-  ✖ attack: rollback shown to a device that has just been paired
-
-BREAK: Accept entries after the removal (src/protocol/state.ts)
-  failing tests: 1
-  ✖ attack: a removed device and the server work together
-
-BREAK: Keep the old vault key after a removal (src/client.ts)
-  failing tests: 1
-  ✖ attack: a removed device and the server work together
-
-BREAK: Skip the recovery signature (src/protocol/state.ts)
-  failing tests: 1
-  ✖ attack: the server builds a fake vault for someone who restores
-
-BREAK: Put part of the title into the item id (src/client.ts)
-  failing tests: 6
-  ✖ after any mix of edits, lost answers and restarts, all devices agree and no version is lost
-  ✖ the server file holds no title, body, device name, code or key
-  ✖ two devices see each other's edits and show the same comparison code
-  ✖ offline edits of one item: both versions stay, and the person's choice reaches both
-  ✖ a version that arrives while the editor is open is not overwritten
-  ✖ deleting removes the item everywhere; deleting against an edit is a conflict
-
-RESTORED
-ℹ tests 44
-ℹ pass 44
-ℹ fail 0
+28 breaks, 0 missed

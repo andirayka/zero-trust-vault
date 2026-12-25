@@ -5,7 +5,7 @@ import test from 'node:test';
 import type { Attack } from '../server/hostile.ts';
 import { Vault, offerDevice } from '../src/client.ts';
 import { newCodeSecret } from '../src/protocol/codes.ts';
-import { openContent, sealFor, vaultKeys } from '../src/protocol/content.ts';
+import { openContent, sealContent, sealFor, vaultKeys } from '../src/protocol/content.ts';
 import { bytesToHex, derive, deviceKeys, hexToBytes, randomBytes } from '../src/protocol/crypto.ts';
 import { Refused, START, entryHash, parseItem, parseRoster, rosterHash, signEntry } from '../src/protocol/format.ts';
 import type { Envelope, ItemEntry, Reason } from '../src/protocol/format.ts';
@@ -310,4 +310,104 @@ test('the state file on the phone: changed or cut short is refused', async () =>
   await assert.rejects(phone.restart());
   phone.disk.text = good.slice(0, -64);
   await assert.rejects(phone.restart());
+});
+
+test('not detected: a server that answers with our own counts hides a rollback and a swallowed entry', async () => {
+  const { server, phone, laptop, recovery } = await scene();
+  await phone.vault.sync();
+  server.takeSnapshot();
+  await phone.vault.add(note('Swallowed'));
+  const echo: Device['wire'] = (path, send, body) => {
+    if (path === 'push') return { ok: true };
+    return path === 'sync' ? { have: body.have, roster: [], logs: {} } : send();
+  };
+  phone.wire = echo;
+  assert.equal(await phone.vault.sync(), 'synced');
+  await phone.restart();
+  assert.equal(await phone.vault.sync(), 'synced');
+  assert.equal(phone.vault.unsent, 0);
+  // The person holds both screens side by side.
+  await laptop.vault.sync();
+  assert.ok(!laptop.titles().includes('Swallowed'));
+  assert.notEqual(phone.vault.compareCode, laptop.vault.compareCode);
+  assert.ok(recovery);
+});
+
+test('attack: a removed device asks to be added again with its old keys', async () => {
+  const { server, phone, laptop } = await scene();
+  const tablet = await pair(phone, 'Tablet');
+  await phone.vault.remove(laptop.vault.me);
+  const keys = deviceKeys(laptop.secret);
+  const roster = Object.values(server.store.data.vaults)[0]!.roster;
+  const length = roster.length;
+  await assert.rejects(phone.vault.approve(newCodeSecret(), { name: 'Laptop', sign: keys.sign, agree: keys.agree }), /removed before/);
+  assert.equal(roster.length, length);
+  for (const device of [phone, tablet]) assert.equal(await device.vault.sync(), 'synced');
+});
+
+test('attack: the person goes back while a device joins, and the secrets are wiped under it', async () => {
+  const { server, phone } = await scene();
+  const spyVault = (await firstDevice(server, 'Phone')).device;
+  const fresh = new Device(server);
+  const { secret, pairing } = await offerDevice('New', fresh.post);
+  await phone.vault.approve(pairing, (await phone.vault.readOffer(pairing))!);
+  const [id, vault] = Object.entries(server.store.data.vaults)[1]!;
+  fresh.wire = (path, send) => {
+    if (path !== 'room/read') return send();
+    secret.fill(0);
+    pairing.fill(0);
+    // What a server can make when the key is known to be zeros.
+    return { box: sealFor(derive(new Uint8Array(16), 'ztv/1/pair-welcome'), 'pair-welcome', { v: 1, vault: id, n: 0, hash: rosterHash(vault.roster[0]!) }) };
+  };
+  await assert.rejects(Vault.join(secret, pairing, fresh.disk, fresh.post), refused('fake-pairing'));
+  assert.equal(fresh.disk.text, null);
+  assert.ok(spyVault);
+});
+
+test('attack: roster changes that nobody was allowed to make', async () => {
+  const { server, phone, laptop, recovery } = await scene();
+  await phone.vault.sync();
+  const [id, vault] = Object.entries(server.store.data.vaults)[0]!;
+  const tablet = deviceKeys(randomBytes(32));
+  const head = { seq: 3, hash: entryHash(vault.logs[laptop.vault.me]!.at(-1)!) };
+  const recoveryKeys = deviceKeys(recovery);
+  const at = (author: string) => ({ v: 1 as const, t: 'roster' as const, vault: id, n: vault.roster.length, prev: rosterHash(vault.roster.at(-1)!), author, seen: {} });
+  const remove = { k: 'remove' as const, device: laptop.vault.me, cut: head, wraps: { [phone.vault.me]: 'ab', [recoveryKeys.id]: 'ab' }, old: 'ab' };
+  const add = { k: 'add' as const, device: { sign: tablet.sign, agree: tablet.agree }, wraps: { [tablet.id]: 'ab', [laptop.vault.me]: 'ab' }, names: { [tablet.id]: 'ab' } };
+  const cases: [string, Envelope, Reason][] = [
+    ['a removal in the phone\'s name, signed by somebody else', signEntry({ ...at(phone.vault.me), op: remove }, tablet), 'bad-signature'],
+    ['a removal by the recovery key', signEntry({ ...at(recoveryKeys.id), op: remove }, recoveryKeys), 'not-a-member'],
+    ['an added device with a key for one more reader', signEntry({ ...at(phone.vault.me), op: add }, deviceKeys(phone.secret)), 'wrong-key-list'],
+  ];
+  for (const [what, envelope, reason] of cases) {
+    vault.roster.push(envelope);
+    assert.equal(await phone.vault.sync(), 'alarm', what);
+    assert.equal(phone.vault.alarm!.reason, reason, what);
+    vault.roster.pop();
+    await phone.vault.clearAlarm();
+  }
+  assert.equal(await phone.vault.sync(), 'synced');
+});
+
+test('attack: a welcome for the right vault with another history', async () => {
+  const { server, phone } = await scene();
+  const fresh = new Device(server);
+  const { secret, pairing } = await offerDevice('New', fresh.post);
+  await phone.vault.approve(pairing, (await phone.vault.readOffer(pairing))!);
+  const [id, vault] = Object.entries(server.store.data.vaults)[0]!;
+  Object.values(server.store.data.rooms).at(-1)!.welcome =
+    sealFor(derive(pairing, 'ztv/1/pair-welcome'), 'pair-welcome', { v: 1, vault: id, n: vault.roster.length - 1, hash: '00'.repeat(32) });
+  await assert.rejects(Vault.join(secret, pairing, fresh.disk, fresh.post), refused('split-history'));
+});
+
+test('a member that writes something that is not a note sets off an alarm, not a crash', async () => {
+  const { server, phone, laptop } = await scene();
+  const [id, vault] = Object.entries(server.store.data.vaults)[0]!;
+  const log = vault.logs[laptop.vault.me]!;
+  const last = parseItem(log.at(-1)!.p);
+  const at = { vault: id, epoch: 1, item: 'ab'.repeat(16), device: laptop.vault.me, seq: 4 };
+  const key = vaultKeys((laptop.vault as unknown as { state: State }).state, deviceKeys(laptop.secret)).get(1)!;
+  const odd = signEntry({ ...last, ...at, parents: [], prev: entryHash(log.at(-1)!), ...sealContent(key, at, null as never) }, deviceKeys(laptop.secret));
+  log.push(odd);
+  await refuses(phone, 'unreadable', () => log.pop());
 });

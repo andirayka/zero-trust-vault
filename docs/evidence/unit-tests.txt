@@ -1,64 +1,75 @@
 
-> zero-trust-vault@1.0.0 check
-> npm run typecheck && npm test
-
-
-> zero-trust-vault@1.0.0 typecheck
-> tsc -p tsconfig.json && tsc -p tsconfig.node.json
-
-
 > zero-trust-vault@1.0.0 test
 > node --test "test/**/*.test.ts"
 
-✔ attack: change-content
-✔ attack: change-signature
-✔ attack: replay
-✔ attack: reorder
-✔ attack: drop-middle
-✔ attack: claim-more
-✔ attack: add-own-device
-✔ attack: fake-own-entry
-✔ attack: drop-and-hide, a whole device left out, is found because another device saw it
-✔ attack: rollback of the whole server to an older valid state
-✔ attack: rollback that undoes the removal of a device
-✔ attack: accept-and-forget, the server confirms an entry and throws it away
-✔ attack: two histories from a copied device key, found when an entry links them
-✔ attack: rollback shown to a device that has just been paired
-✔ attack: the server puts its own key into the pairing
-✔ attack: the server leads a new device into a vault of its own
-✔ attack: the server builds a fake vault for someone who restores
-✔ attack: a removed device and the server work together
-✔ attack: a key list that still includes the removed device
-✔ attack: a signed message with a version or a field this app does not know
-✔ not detected: "nothing new" looks honest until the codes are compared
-✔ not detected at restore: a server that leaves out entries newer than the last roster change
-✔ the state file on the phone: changed or cut short is refused
-✔ after any mix of edits, lost answers and restarts, all devices agree and no version is lost
-✔ any changed character in an answer is refused, or changes nothing
-✔ random source installed before noble loads: a signature is blinded
-✔ random source installed after noble loads: it signs without blinding and says nothing
-✔ the app imports its random source first, and nothing in it uses Math.random
-✔ the server file holds no title, body, device name, code or key
-✔ the server cannot tell a deletion from a short edit by its size
-✔ two devices see each other's edits and show the same comparison code
-✔ offline edits of one item: both versions stay, and the person's choice reaches both
-✔ a version that arrives while the editor is open is not overwritten
-✔ deleting removes the item everywhere; deleting against an edit is a conflict
-✔ killed in the middle of a sync, before the server got the entry: nothing is lost or written twice
-✔ killed in the middle of a sync, after the server got the entry but before the answer: nothing is lost or written twice
-✔ killed before the draft is sealed: the draft is still there
-✔ a removed device learns it, and a later device can still read the old items
-✔ the recovery code brings the vault back on a new phone, also after a key change
-✔ two devices change the roster at once: one waits, both changes land
-✔ codes: a typing mistake, the wrong kind and look-alike letters
-✔ locking during a sync lets it finish, then refuses all work and never saves with wiped keys
-✔ every published vector gives the published answer
-✔ hpke.ts and the "hpke" package on WebCrypto open each other's boxes
-ℹ tests 44
+✔ attack: change-content (96.780791ms)
+✔ attack: change-signature (26.636083ms)
+✔ attack: replay (29.511542ms)
+✔ attack: reorder (36.618417ms)
+✔ attack: drop-middle (30.179125ms)
+✔ attack: claim-more (26.841667ms)
+✔ attack: add-own-device (26.609542ms)
+✔ attack: fake-own-entry (21.889ms)
+✔ attack: drop-and-hide, a whole device left out, is found because another device saw it (31.075041ms)
+✔ attack: rollback of the whole server to an older valid state (23.440042ms)
+✔ attack: rollback that undoes the removal of a device (28.232334ms)
+✔ attack: accept-and-forget, the server confirms an entry and throws it away (20.545625ms)
+✔ attack: two histories from a copied device key, found when an entry links them (37.856542ms)
+✔ attack: rollback shown to a device that has just been paired (32.993083ms)
+✔ attack: the server puts its own key into the pairing (17.883333ms)
+✔ attack: the server leads a new device into a vault of its own (29.915083ms)
+✔ attack: the server builds a fake vault for someone who restores (19.5495ms)
+✔ attack: a removed device and the server work together (54.856708ms)
+✔ attack: a key list that still includes the removed device (48.687292ms)
+✔ attack: a signed message with a version or a field this app does not know (22.029791ms)
+✔ not detected: "nothing new" looks honest until the codes are compared (19.28775ms)
+✔ not detected at restore: a server that leaves out entries newer than the last roster change (29.343833ms)
+✔ the state file on the phone: changed or cut short is refused (19.735792ms)
+✔ not detected: a server that answers with our own counts hides a rollback and a swallowed entry (26.166125ms)
+✔ attack: a removed device asks to be added again with its old keys (47.483375ms)
+✔ attack: the person goes back while a device joins, and the secrets are wiped under it (40.604625ms)
+✔ attack: roster changes that nobody was allowed to make (28.740375ms)
+✔ attack: a welcome for the right vault with another history (47.5365ms)
+✔ a member that writes something that is not a note sets off an alarm, not a crash (44.857583ms)
+✔ a content box opens only in its own vault, epoch, item, device and place in the log (3.881042ms)
+✔ a content box can only be moved together with its own key: each version has a new one (0.229666ms)
+✔ no nonce is used twice (0.65525ms)
+✔ the associated data counts, also for the state file (0.079667ms)
+✔ a signature or hash for one kind of message is worth nothing for another (31.638042ms)
+✔ signatures follow the strict rules: a key that fits every message is refused (0.201ms)
+✔ the size of a box does not give away a name (1.880625ms)
+✔ the comparison code depends on the hashes, not only on the counts (19.047792ms)
+✔ after any mix of edits, lost answers and restarts, all devices agree and no version is lost (1020.072792ms)
+✔ any changed character in an answer is refused, or changes nothing (899.126583ms)
+✔ random source installed before noble loads: a signature is blinded (113.158375ms)
+✔ random source installed after noble loads: it signs without blinding and says nothing (64.713667ms)
+✔ the app imports its random source first, and nothing in it uses Math.random (2.8485ms)
+✔ the server file holds no title, body, device name, code or key (100.470167ms)
+✔ the server cannot tell a deletion from a short edit by its size (8.960792ms)
+✔ two devices see each other's edits and show the same comparison code (72.6755ms)
+✔ offline edits of one item: both versions stay, and the person's choice reaches both (31.810958ms)
+✔ a version that arrives while the editor is open is not overwritten (21.709959ms)
+✔ deleting removes the item everywhere; deleting against an edit is a conflict (26.751833ms)
+✔ killed in the middle of a sync, before the server got the entry: nothing is lost or written twice (18.863958ms)
+✔ killed in the middle of a sync, after the server got the entry but before the answer: nothing is lost or written twice (21.487833ms)
+✔ killed before the draft is sealed: the draft is still there (8.588125ms)
+✔ a removed device learns it, and a later device can still read the old items (38.301791ms)
+✔ the recovery code brings the vault back on a new phone, also after a key change (43.177667ms)
+✔ two devices change the roster at once: one waits, both changes land (38.042333ms)
+✔ codes: a typing mistake, the wrong kind and look-alike letters (0.377458ms)
+✔ locking during a sync lets it finish, then refuses all work and never saves with wiped keys (11.732041ms)
+✔ a full disk: nothing is sent that a restart would forget (31.425917ms)
+✔ after locking, the keys are zeros and nothing more can be done (9.181292ms)
+(node:18447) ExperimentalWarning: The getPublicKey Web Crypto API method is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ every published vector gives the published answer (40.611667ms)
+(node:18447) ExperimentalWarning: The ChaCha20-Poly1305 Web Crypto API algorithm is an experimental feature and might change at any time
+✔ hpke.ts and the "hpke" package on WebCrypto open each other's boxes (242.43075ms)
+ℹ tests 60
 ℹ suites 0
-ℹ pass 44
+ℹ pass 60
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 2586.536334
+ℹ duration_ms 2096.177792

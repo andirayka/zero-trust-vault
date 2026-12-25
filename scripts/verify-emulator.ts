@@ -70,7 +70,7 @@ function shot(name: string) {
 
 const synced = () => waitFor('the phone to have synced everything', () => {
   const all = texts().join('\n');
-  return all.includes('In sync') && all.includes('Everything sent');
+  return all.includes('In sync') && all.includes('The server confirmed everything');
 });
 const phoneShows = (title: string) => waitFor(`${title} in the list`, () => nodes().some((n) => n.id === `item-${title}`));
 

@@ -187,3 +187,41 @@ test('locking during a sync lets it finish, then refuses all work and never save
   await phone.restart();
   assert.deepEqual(phone.titles(), ['Kept']);
 });
+
+test('a full disk: nothing is sent that a restart would forget', async () => {
+  const { server, device: phone } = await firstDevice();
+  const laptop = await pair(phone, 'Laptop');
+  await phone.vault.add(note('Draft'));
+  phone.disk.full = true;
+  for (let i = 0; i < 3; i++) assert.equal(await phone.vault.sync(), 'offline');
+  assert.equal(phone.vault.unsent, 1);
+  assert.equal(Object.values(server.store.data.vaults)[0]!.logs[phone.vault.me], undefined);
+  await assert.rejects(phone.vault.add(note('Lost')), /disk full/);
+  assert.deepEqual(phone.titles(), ['Draft']);
+  phone.disk.full = false;
+  await phone.restart();
+  assert.equal(await phone.vault.sync(), 'synced');
+  await laptop.vault.sync();
+  assert.deepEqual(laptop.titles(), ['Draft']);
+
+  // The same for news: what could not be saved is asked for again.
+  await laptop.vault.add(note('News'));
+  await laptop.vault.sync();
+  phone.disk.full = true;
+  assert.equal(await phone.vault.sync(), 'offline');
+  phone.disk.full = false;
+  assert.equal(await phone.vault.sync(), 'synced');
+  phone.online = false;
+  await phone.restart();
+  assert.deepEqual(phone.titles(), ['Draft', 'News']);
+});
+
+test('after locking, the keys are zeros and nothing more can be done', async () => {
+  const { device: phone } = await firstDevice();
+  const { keys, vaultKeys } = phone.vault as unknown as { keys: Record<string, Uint8Array>; vaultKeys: Map<number, Uint8Array> };
+  const held = [keys.signSecret!, keys.agreeSecret!, keys.local!, ...vaultKeys.values()];
+  assert.ok(held.length === 4 && held.every((key) => key.some((byte) => byte !== 0)));
+  await phone.vault.lock();
+  assert.ok(held.every((key) => key.every((byte) => byte === 0)));
+  await assert.rejects(phone.vault.sync(), /locked/);
+});

@@ -50,12 +50,15 @@ export class Vault {
   private state: State;
   private storage: Storage;
   private post: Post;
+  /** What the file holds. */
+  private saved: ReturnType<Vault['current']>;
 
   private constructor(keys: DeviceKeys, state: State, storage: Storage, post: Post) {
     this.keys = keys;
     this.state = state;
     this.storage = storage;
     this.post = post;
+    this.saved = this.current();
   }
 
   // ---- three ways to get a vault, and one to reopen it ----
@@ -97,17 +100,20 @@ export class Vault {
     self.drafts = saved.drafts;
     self.alarm = saved.alarm;
     self.readKeys();
+    self.saved = self.current();
     return self;
   }
 
   /** The new device calls this after a member has added it. */
   static async join(secret: Uint8Array, pairing: Uint8Array, storage: Storage, post: Post): Promise<Vault | null> {
+    // Before the first wait: the caller wipes both secrets when the person goes back.
+    const keys = deviceKeys(secret);
+    const welcomeKey = derive(pairing, 'ztv/1/pair-welcome');
     const answer = object(await post('room/read', { room: room(pairing), slot: 'welcome' }), ['box'], 'room');
     if (answer.box === null) return null;
-    const box = openFrom(derive(pairing, 'ztv/1/pair-welcome'), 'pair-welcome', hex(answer.box, null, 'welcome'));
+    const box = openFrom(welcomeKey, 'pair-welcome', hex(answer.box, null, 'welcome'));
     const welcome = object(box, ['v', 'vault', 'n', 'hash'], 'welcome');
     if (welcome.v !== 1) throw new Refused('bad-format', 'welcome version');
-    const keys = deviceKeys(secret);
     const self = await Vault.fetch(keys, hex(welcome.vault, 16, 'vault'), storage, post);
     if (self.state.roster[count(welcome.n, 'n')]?.hash !== hex(welcome.hash, 32, 'hash')) {
       throw new Refused('split-history', 'this is not the vault that the other device described');
@@ -206,7 +212,7 @@ export class Vault {
       const draft = this.drafts[item];
       if (draft && !base.includes(draft.id)) throw new Error('this item has a newer draft');
       const parents = base.flatMap((id) => (id === draft?.id ? draft.parents : [this.sealedAs.get(id) ?? id]));
-      this.drafts[item] = { id: newId(), parents: [...new Set(parents)], content };
+      this.drafts = { ...this.drafts, [item]: { id: newId(), parents: [...new Set(parents)], content } };
       await this.save();
     });
   }
@@ -239,8 +245,9 @@ export class Vault {
 
   private async failed(error: unknown): Promise<SyncResult> {
     if (!(error instanceof Refused)) return 'offline';
-    this.alarm = { reason: error.reason, detail: error.message };
-    await this.save();
+    const alarm = { reason: error.reason, detail: error.message };
+    this.alarm = alarm;
+    await this.save().catch(() => (this.alarm = alarm)); // a full disk must not hide it
     return 'alarm';
   }
 
@@ -337,8 +344,11 @@ export class Vault {
 
   /** The person has confirmed the offer. Adds the device, then tells it which vault it joined. */
   async approve(pairing: Uint8Array, offer: Offer): Promise<SyncResult> {
-    const result = await this.change(() => (isMember(this.state, idOf(offer)) ? null : this.addOp(offer)));
+    const id = idOf(offer);
+    // Every device refuses an id that was used before, so signing a removed one in again would stop them all.
+    const result = await this.change(() => (this.state.members[id] ? null : this.addOp(offer)));
     if (result !== 'synced') return result;
+    if (!isMember(this.state, id)) throw new Error('This device was removed before. Erase its copy and pair it again.');
     const last = this.state.roster.at(-1)!;
     const box = sealFor(derive(pairing, 'ztv/1/pair-welcome'), 'pair-welcome', { v: 1, vault: this.state.vault, n: last.entry.n, hash: last.hash });
     await this.post('room/write', { room: room(pairing), slot: 'welcome', box });
@@ -433,7 +443,16 @@ export class Vault {
     this.names = deviceNames(this.state, this.vaultKeys);
   }
 
-  private save(): Promise<void> {
+  private current() {
+    const { state, vaultKeys, names, drafts, acked, alarm } = this;
+    return { state, vaultKeys, names, drafts, acked, alarm };
+  }
+
+  /**
+   * A failed save goes back to what the file holds. Otherwise an entry could be sent that a restart
+   * forgets, and its number would be used again.
+   */
+  private async save(): Promise<void> {
     const text = JSON.stringify({
       vault: this.state.vault,
       roster: this.state.roster.map((l) => l.envelope),
@@ -442,7 +461,13 @@ export class Vault {
       drafts: this.drafts,
       alarm: this.alarm,
     });
-    return this.storage.write(seal(this.keys.local, utf8ToBytes(text), aad('state')));
+    try {
+      await this.storage.write(seal(this.keys.local, utf8ToBytes(text), aad('state')));
+    } catch (error) {
+      Object.assign(this, this.saved);
+      throw error;
+    }
+    this.saved = this.current();
   }
 
   /** One change at a time, so a tap during a sync cannot interleave with it. */
